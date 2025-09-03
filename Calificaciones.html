@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de Calificaciones - 4 Materias</title>
+  <style>
+    :root{
+      --bg:#f6f7fb; --card:#ffffff; --muted:#6b7280; --accent:#2563eb; --success:#10b981;
+      --radius:12px; --glass: rgba(255,255,255,0.6);
+    }
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, 'Helvetica Neue', Arial; background:linear-gradient(180deg,#eef2ff 0%,var(--bg) 100%); margin:0; color:#111827}
+    .container{max-width:980px;margin:28px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:14px}
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+    @media (max-width:720px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .subject{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .subject input.name{flex:1;padding:8px 10px;border:1px solid #e6e9ef;border-radius:8px}
+    .fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=number]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef}
+    .result{margin-top:12px;padding:10px;border-radius:8px;background:linear-gradient(90deg,rgba(37,99,235,0.06),rgba(16,185,129,0.03));font-weight:600}
+    .final-big{font-size:22px;color:var(--accent)}
+    .controls{display:flex;gap:8px;margin-top:12px}
+    button{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    button.secondary{background:white;color:var(--accent);border:1px solid #c7d2fe}
+    footer{margin-top:18px;text-align:right;color:var(--muted);font-size:13px}
+    .summary{background:linear-gradient(180deg,rgba(255,255,255,0.6),var(--card));padding:12px;border-radius:10px}
+    .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Calculadora de Calificaciones — 4 materias</h1>
+        <p class="lead">Introduce las notas (0–100) para cada componente. El sistema calculará la nota final por materia y el promedio final automáticamente.</p>
+      </div>
+      <div>
+        <small style="color:var(--muted)">Pesos: Asistencia 10, Participación 15, 1er Parcial 25, 2do Parcial 20, Proyecto 30</small>
+      </div>
+    </header>
+
+    <main class="grid">
+      <div class="card">
+        <div id="subjects">
+          <!-- 4 materias -->
+        </div>
+        <div class="controls">
+          <button id="addDefaults">Restablecer valores por defecto</button>
+          <button class="secondary" id="clearAll">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card summary">
+        <div class="row"><div>Materia — Nota final (cada una)</div><div id="listFinals"></div></div>
+        <hr style="margin:10px 0;border:none;border-top:1px solid #eef2ff">
+        <div class="row"><strong>Promedio final</strong><div class="final-big" id="avg">0.00</div></div>
+        <p style="margin-top:10px;color:var(--muted);font-size:13px">La nota final por materia es la suma ponderada usando los pesos indicados. El promedio es el simple promedio de las 4 notas finales.</p>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+          <button id="exportCsv">Exportar CSV</button>
+          <button class="secondary" id="printBtn">Imprimir</button>
+        </div>
+      </div>
+    </main>
+
+    <footer>Diseño simple y estético • Calculadora de notas</footer>
+  </div>
+
+  <script>
+    const WEIGHTS = {asistencia:10, participacion:15, parcial1:25, parcial2:20, proyecto:30};
+    const DEFAULT_NAMES = ['Matemáticas','Ciencias','Lenguaje','Inglés'];
+
+    function createSubject(idx, name){
+      const wrap = document.createElement('div');
+      wrap.className = 'subject-card';
+      wrap.style.marginBottom = '12px';
+      wrap.innerHTML = `
+        <div class="subject">
+          <input class="name" data-idx="${idx}" value="${name}" />
+        </div>
+        <div class="fields">
+          <div>
+            <label>Asistencia (10 pts)</label>
+            <input type="number" min="0" max="100" step="0.1" data-idx="${idx}" data-field="asistencia" value="0">
+          </div>
+          <div>
+            <label>Participación (15 pts)</label>
+            <input type="number" min="0" max="100" step="0.1" data-idx="${idx}" data-field="participacion" value="0">
+          </div>
+          <div>
+            <label>1er Parcial (25 pts)</label>
+            <input type="number" min="0" max="100" step="0.1" data-idx="${idx}" data-field="parcial1" value="0">
+          </div>
+          <div>
+            <label>2do Parcial (20 pts)</label>
+            <input type="number" min="0" max="100" step="0.1" data-idx="${idx}" data-field="parcial2" value="0">
+          </div>
+          <div>
+            <label>Proyecto final (30 pts)</label>
+            <input type="number" min="0" max="100" step="0.1" data-idx="${idx}" data-field="proyecto" value="0">
+          </div>
+          <div>
+            <label>Nota final</label>
+            <div class="result" id="final-${idx}">0.00</div>
+          </div>
+        </div>
+      `;
+
+      return wrap;
+    }
+
+    function init(){
+      const container = document.getElementById('subjects');
+      container.innerHTML='';
+      for(let i=0;i<4;i++){
+        const node = createSubject(i, DEFAULT_NAMES[i] || `Materia ${i+1}`);
+        container.appendChild(node);
+      }
+
+      attachListeners();
+      computeAll();
+    }
+
+    function attachListeners(){
+      document.querySelectorAll('input[type=number]').forEach(inp=> inp.removeEventListener('input', onInput));
+      document.querySelectorAll('input[type=number]').forEach(inp=> inp.addEventListener('input', onInput));
+
+      document.querySelectorAll('.name').forEach(inp=>{
+        inp.removeEventListener('input', onName);
+        inp.addEventListener('input', onName);
+      });
+
+      document.getElementById('clearAll').onclick = ()=>{
+        document.querySelectorAll('input[type=number]').forEach(i=> i.value = '' );
+        computeAll();
+      }
+      document.getElementById('addDefaults').onclick = ()=>{ init(); }
+      document.getElementById('printBtn').onclick = ()=> window.print();
+      document.getElementById('exportCsv').onclick = exportCsv;
+    }
+
+    function onName(e){ computeAll(); }
+
+    function onInput(e){
+      const el = e.target;
+      const v = parseFloat(el.value);
+      if(Number.isNaN(v) || v<0) el.value = '';
+      computeAll();
+    }
+
+    function getValuesFor(idx){
+      const sel = document.querySelectorAll(`input[data-idx='${idx}']`);
+      const obj = {};
+      sel.forEach(i=>{
+        const f = i.getAttribute('data-field');
+        if(f) obj[f] = parseFloat(i.value) || 0;
+      });
+      return obj;
+    }
+
+    function computeFinal(vals){
+      // pesos ya suman 100
+      let total = 0;
+      total += (vals.asistencia || 0) * (WEIGHTS.asistencia/100);
+      total += (vals.participacion || 0) * (WEIGHTS.participacion/100);
+      total += (vals.parcial1 || 0) * (WEIGHTS.parcial1/100);
+      total += (vals.parcial2 || 0) * (WEIGHTS.parcial2/100);
+      total += (vals.proyecto || 0) * (WEIGHTS.proyecto/100);
+      return Math.round(total*100)/100;
+    }
+
+    function computeAll(){
+      const finals = [];
+      for(let i=0;i<4;i++){
+        const vals = getValuesFor(i);
+        const final = computeFinal(vals);
+        finals.push(final);
+        const elFinal = document.getElementById(`final-${i}`);
+        if(elFinal) elFinal.textContent = final.toFixed(2);
+      }
+      // promedio
+      const avg = finals.reduce((a,b)=>a+b,0)/finals.length || 0;
+      document.getElementById('avg').textContent = (Math.round(avg*100)/100).toFixed(2);
+
+      // actualizar lista de finales con nombres
+      const list = document.getElementById('listFinals');
+      list.innerHTML = '';
+      for(let i=0;i<4;i++){
+        const nameEl = document.querySelector(`.name[data-idx='${i}']`);
+        const name = nameEl ? nameEl.value || `Materia ${i+1}` : `Materia ${i+1}`;
+        const span = document.createElement('div');
+        span.style.marginBottom='6px';
+        span.textContent = `${name}: ${finals[i].toFixed(2)}`;
+        list.appendChild(span);
+      }
+    }
+
+    function exportCsv(){
+      const rows = [];
+      rows.push(['Materia','Asistencia','Participación','1er Parcial','2do Parcial','Proyecto','Nota final']);
+      for(let i=0;i<4;i++){
+        const name = document.querySelector(`.name[data-idx='${i}']`).value || `Materia ${i+1}`;
+        const vals = getValuesFor(i);
+        const final = computeFinal(vals);
+        rows.push([name, vals.asistencia||0, vals.participacion||0, vals.parcial1||0, vals.parcial2||0, vals.proyecto||0, final]);
+      }
+      rows.push(['Promedio final', document.getElementById('avg').textContent]);
+      const csv = rows.map(r=> r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'calificaciones.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+
+    // Inicializar
+    document.addEventListener('DOMContentLoaded', ()=> init());
+  </script>
+</body>
+</html>
